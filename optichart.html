@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OptiCheck – Optical Eye Test Charts</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            optotype: ['"Courier New"', 'Courier', 'monospace'],
+          },
+          colors: {
+            medical: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Ensure smooth transitions and lock body to freeze app shell/tabs */
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* High-contrast crisp rendering for optotypes */
+    .optotype-text {
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.12em;
+      user-select: none;
+    }
+
+    /* Splash screen progress animation (5 seconds exact) */
+    @keyframes progressFill {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+    .animate-splash-bar {
+      animation: progressFill 5s linear forwards;
+    }
+
+    /* Subtle pulse for splash logo */
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.06); opacity: 0.9; }
+    }
+    .animate-soft-pulse {
+      animation: softPulse 2.2s ease-in-out infinite;
+    }
+
+    /* Hide scrollbar for clean mobile tabs */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Custom slider styling for calibration */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    .dark input[type="range"] {
+      background: #475569;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #2563eb;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+      border: 2px solid #ffffff;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
+
+  <!-- ==================== 5-SECOND SPLASH SCREEN ==================== -->
+  <div id="splash-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-blue-700 via-blue-800 to-slate-900 text-white px-6 transition-opacity duration-500">
+    <!-- Branding Logo SVG -->
+    <div class="animate-soft-pulse mb-6 flex items-center justify-center w-24 h-24 rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 shadow-2xl">
+      <svg class="w-14 h-14 text-white" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 32C12 18 22 12 32 12C42 12 52 18 58 32C52 46 42 52 32 52C22 52 12 46 6 32Z" />
+        <circle cx="32" cy="32" r="10" fill="rgba(255,255,255,0.2)" />
+        <circle cx="32" cy="32" r="4" fill="currentColor" />
+      </svg>
+    </div>
+
+    <h1 class="text-4xl font-extrabold tracking-tight mb-2">OptiCheck</h1>
+    <p class="text-blue-200 text-sm font-medium mb-10 text-center max-w-xs">
+      Clinical-Grade Visual Acuity Screening &amp; Reading Charts
+    </p>
+
+    <!-- Progress Bar -->
+    <div class="w-full max-w-xs">
+      <div class="h-2 w-full bg-white/20 rounded-full overflow-hidden shadow-inner">
+        <div id="splash-progress" class="h-full bg-white rounded-full animate-splash-bar"></div>
+      </div>
+      <div class="flex justify-between items-center mt-3 text-xs text-blue-100 font-medium">
+        <span id="splash-status">Initializing optical calibration...</span>
+        <span id="splash-countdown">5s</span>
+      </div>
+    </div>
+
+    <button onclick="skipSplash()" class="mt-12 text-xs text-white/70 hover:text-white underline underline-offset-4 transition">
+      Skip Intro
+    </button>
+  </div>
+
+  <!-- ==================== MAIN MOBILE APP SHELL (FROZEN HEADER & TABS) ==================== -->
+  <div id="app-container" class="hidden h-[100dvh] max-w-md mx-auto bg-white dark:bg-slate-900 shadow-2xl flex flex-col relative overflow-hidden">
+
+    <!-- Frozen Top App Header -->
+    <header class="shrink-0 z-30 flex items-center justify-between px-4 py-3.5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight">OptiCheck</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400" id="header-calibration-badge">Default Scale</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Quick Calibration Button -->
+        <button onclick="navigateTo('calibrate')" title="Calibrate Screen" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8h16M4 16h16M8 4v4m8-4v4m-8 8v4m8-4v4"/>
+          </svg>
+        </button>
+        <!-- Dark Mode Toggle -->
+        <button onclick="toggleDarkMode()" title="Toggle Theme" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <svg id="theme-icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg id="theme-icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Content -->
+    <main class="flex-1 overflow-y-auto px-4 pt-4 pb-6 overscroll-contain">
+
+      <!-- ==================== TAB 1: HOME ==================== -->
+      <section id="tab-home" class="space-y-4">
+        <!-- Welcome Banner -->
+        <div class="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white shadow-lg">
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-semibold mb-2">Vision Screening Suite</span>
+          <h2 class="text-xl font-bold mb-1">Check Your Eyesight</h2>
+          <p class="text-blue-100 text-xs leading-relaxed mb-4">
+            Calibrate your screen once for accurate physical sizing, then run Far Distance or Reading (Near) vision charts.
+          </p>
+          <div class="flex gap-2">
+            <button onclick="navigateTo('calibrate')" class="flex-1 py-2.5 px-3 bg-white text-blue-700 font-semibold text-xs rounded-xl shadow hover:bg-blue-50 transition">
+              1. Calibrate Screen
+            </button>
+            <button onclick="navigateTo('far')" class="flex-1 py-2.5 px-3 bg-blue-500/40 border border-white/30 text-white font-semibold text-xs rounded-xl hover:bg-blue-500/60 transition">
+              2. Start Far Test
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Test Cards -->
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="navigateTo('far'); setFarTestType('snellen')" class="text-left p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-blue-500 transition shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center font-extrabold text-lg mb-3">E</div>
+            <h3 class="font-bold text-sm">Snellen Chart</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">20/200 to 20/15 letters</p>
+          </button>
+
+          <button onclick="navigateTo('far'); setFarTestType('tumbling')" class="text-left p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-blue-500 transition shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-extrabold text-lg mb-3">Ш</div>
+            <h3 class="font-bold text-sm">Tumbling E</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Interactive directional test</p>
+          </button>
+
+          <button onclick="navigateTo('far'); setFarTestType('landolt')" class="text-left p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-blue-500 transition shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center font-extrabold text-lg mb-3">C</div>
+            <h3 class="font-bold text-sm">Landolt C</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Broken ring gap detection</p>
+          </button>
+
+          <button onclick="navigateTo('reading')" class="text-left p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-blue-500 transition shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center font-extrabold text-sm mb-3">J1</div>
+            <h3 class="font-bold text-sm">Jaeger Reading</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Near vision J1 to J12</p>
+          </button>
+        </div>
+
+        <!-- Last Results Snapshot -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 bg-white dark:bg-slate-800/50">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm">Latest Recorded Acuity</h3>
+            <button onclick="navigateTo('calibrate')" class="text-xs text-blue-600 dark:text-blue-400 font-semibold">View All</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70">
+              <div class="text-[10px] text-slate-500 uppercase font-semibold">Right (OD)</div>
+              <div class="text-sm font-bold text-blue-600 dark:text-blue-400 mt-0.5" id="home-od-val">--</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70">
+              <div class="text-[10px] text-slate-500 uppercase font-semibold">Left (OS)</div>
+              <div class="text-sm font-bold text-blue-600 dark:text-blue-400 mt-0.5" id="home-os-val">--</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70">
+              <div class="text-[10px] text-slate-500 uppercase font-semibold">Both (OU)</div>
+              <div class="text-sm font-bold text-blue-600 dark:text-blue-400 mt-0.5" id="home-ou-val">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Disclaimer Card -->
+        <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 p-3.5 flex gap-3">
+          <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+          </svg>
+          <p class="text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+            <strong>Medical Disclaimer:</strong> OptiCheck is designed for educational and preliminary screening purposes only. It is not a medical device and does not replace a comprehensive eye examination by a licensed optometrist or ophthalmologist.
+          </p>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: FAR VISION ==================== -->
+      <section id="tab-far" class="hidden space-y-3">
+        <!-- Distance & Eye Controls -->
+        <div class="flex items-center justify-between gap-2 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl">
+          <button onclick="setSelectedEye('OU')" id="eye-btn-OU" class="flex-1 py-1.5 rounded-xl text-xs font-semibold transition">Both Eyes</button>
+          <button onclick="setSelectedEye('OD')" id="eye-btn-OD" class="flex-1 py-1.5 rounded-xl text-xs font-semibold transition">Right (OD)</button>
+          <button onclick="setSelectedEye('OS')" id="eye-btn-OS" class="flex-1 py-1.5 rounded-xl text-xs font-semibold transition">Left (OS)</button>
+        </div>
+
+        <!-- Chart Type Switcher -->
+        <div class="flex gap-2">
+          <button onclick="setFarTestType('snellen')" id="chart-btn-snellen" class="flex-1 py-2 rounded-xl text-xs font-bold border transition">Snellen</button>
+          <button onclick="setFarTestType('tumbling')" id="chart-btn-tumbling" class="flex-1 py-2 rounded-xl text-xs font-bold border transition">Tumbling E</button>
+          <button onclick="setFarTestType('landolt')" id="chart-btn-landolt" class="flex-1 py-2 rounded-xl text-xs font-bold border transition">Landolt C</button>
+        </div>
+
+        <!-- Viewing Distance Guide -->
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-xs">
+          <span class="text-blue-800 dark:text-blue-200 font-medium">Distance: <strong id="far-distance-label">3m / 10ft</strong></span>
+          <div class="flex gap-1">
+            <button onclick="setTestDistance(3)" id="dist-3m" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-600 text-white">3m (10ft)</button>
+            <button onclick="setTestDistance(6)" id="dist-6m" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">6m (20ft)</button>
+          </div>
+        </div>
+
+        <!-- High-Contrast White Optotype Canvas -->
+        <div class="rounded-2xl bg-white text-black border-2 border-slate-200 shadow-inner p-4 min-h-[300px] flex flex-col justify-between">
+          <!-- Snellen Full/Single Line View -->
+          <div id="view-snellen" class="space-y-4 w-full text-center overflow-x-auto no-scrollbar">
+            <div class="flex justify-between items-center text-xs text-slate-500 border-b border-slate-100 pb-2">
+              <span class="font-semibold">Snellen Chart</span>
+              <button onclick="randomizeSnellen()" class="text-blue-600 font-semibold hover:underline">↻ Randomize Rows</button>
+            </div>
+            <div id="snellen-rows-container" class="space-y-3 py-2 flex flex-col items-center"></div>
+          </div>
+
+          <!-- Tumbling E & Landolt C Interactive Single Optotype View -->
+          <div id="view-interactive" class="hidden flex-1 flex flex-col items-center justify-center py-4">
+            <div class="w-full flex justify-between items-center text-xs text-slate-500 mb-4">
+              <span class="font-bold text-slate-800" id="interactive-acuity-badge">20/200</span>
+              <span class="font-medium" id="interactive-score">Correct: 0 / 0</span>
+            </div>
+
+            <!-- Optotype Render Area -->
+            <div class="h-44 flex items-center justify-center w-full">
+              <div id="interactive-symbol" class="flex items-center justify-center"></div>
+            </div>
+
+            <!-- Direction Feedback -->
+            <div id="interactive-feedback" class="h-5 text-xs font-bold mt-2"></div>
+          </div>
+        </div>
+
+        <!-- Controls for Interactive Tests (Tumbling E / Landolt C) -->
+        <div id="interactive-controls" class="hidden space-y-3">
+          <div class="grid grid-cols-3 gap-2 max-w-[220px] mx-auto">
+            <div></div>
+            <button onclick="submitDirection('up')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white border border-slate-200 dark:border-slate-700 font-bold text-xl flex items-center justify-center shadow-sm active:scale-95 transition">↑</button>
+            <div></div>
+            <button onclick="submitDirection('left')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white border border-slate-200 dark:border-slate-700 font-bold text-xl flex items-center justify-center shadow-sm active:scale-95 transition">←</button>
+            <button onclick="nextInteractiveRound()" class="h-14 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 text-[10px] font-bold flex items-center justify-center active:scale-95 transition">SKIP</button>
+            <button onclick="submitDirection('right')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white border border-slate-200 dark:border-slate-700 font-bold text-xl flex items-center justify-center shadow-sm active:scale-95 transition">→</button>
+            <div></div>
+            <button onclick="submitDirection('down')" class="h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white border border-slate-200 dark:border-slate-700 font-bold text-xl flex items-center justify-center shadow-sm active:scale-95 transition">↓</button>
+            <div></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="stepInteractiveLevel(-1)" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Larger Line</button>
+            <button onclick="stepInteractiveLevel(1)" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Smaller Line</button>
+          </div>
+        </div>
+
+        <!-- Record Lowest Line Read Clearly -->
+        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-3.5 space-y-2.5">
+          <label class="block text-xs font-bold">Record Lowest Line Read (<span id="record-far-eye-label">Both Eyes</span>):</label>
+          <div class="flex gap-2">
+            <select id="far-acuity-select" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold">
+              <option value="20/200">20/200 (6/60)</option>
+              <option value="20/100">20/100 (6/30)</option>
+              <option value="20/70">20/70 (6/21)</option>
+              <option value="20/50">20/50 (6/15)</option>
+              <option value="20/40">20/40 (6/12)</option>
+              <option value="20/30">20/30 (6/9)</option>
+              <option value="20/25">20/25 (6/7.5)</option>
+              <option value="20/20" selected>20/20 (6/6)</option>
+              <option value="20/15">20/15 (6/4.5)</option>
+            </select>
+            <button onclick="saveFarResult()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
+              Save
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: READING (NEAR VISION - ALL SIZES ON ONE SCREEN) ==================== -->
+      <section id="tab-reading" class="hidden space-y-3">
+        <!-- Reading Distance Reminder -->
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs">
+          <span class="text-amber-900 dark:text-amber-200 font-medium">Hold screen <strong>35–40 cm (14–16 in)</strong> away</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-200 text-[10px] font-bold">Jaeger Card</span>
+        </div>
+
+        <!-- Eye Selector for Reading -->
+        <div class="flex items-center justify-between gap-2 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl">
+          <button onclick="setReadingEye('OU')" id="read-eye-OU" class="flex-1 py-1.5 rounded-xl text-xs font-semibold transition">Both Eyes</button>
+          <button onclick="setReadingEye('OD')" id="read-eye-OD" class="flex-1 py-1.5 rounded-xl text-xs font-semibold transition">Right (OD)</button>
+          <button onclick="setReadingEye('OS')" id="read-eye-OS" class="flex-1 py-1.5 rounded-xl text-xs font-semibold transition">Left (OS)</button>
+        </div>
+
+        <!-- High-Contrast White Full Reading Book Card (All Sizes J1–J12 Visible) -->
+        <div class="rounded-2xl bg-white text-black border-2 border-slate-200 shadow-inner p-3.5">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2 mb-2.5">
+            <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Full Jaeger Reading Chart</span>
+            <span class="text-[10px] font-medium text-slate-500">Tap a size to select</span>
+          </div>
+
+          <div id="jaeger-all-container" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <!-- Save Reading Result -->
+        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-3.5 flex items-center justify-between gap-2">
+          <div class="text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Record smallest clear line:</span>
+            <div class="font-bold text-sm" id="reading-save-preview">J1 for Both Eyes</div>
+          </div>
+          <button onclick="saveReadingResult()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow transition">
+            Save Reading
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: CALIBRATION & RESULTS ==================== -->
+      <section id="tab-calibrate" class="hidden space-y-4">
+        <!-- Credit Card Calibration Widget -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm">Screen Size Calibration</h2>
+            <span class="text-[11px] font-semibold text-blue-600 dark:text-blue-400" id="px-per-mm-label">3.78 px/mm</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Place a standard credit/debit card (<strong>85.6 mm</strong> wide) directly against your screen and drag the slider until the blue box matches the exact width of your card.
+          </p>
+
+          <!-- Calibration Box -->
+          <div class="flex justify-center py-2 overflow-hidden">
+            <div id="calibration-card" style="width: 320px; height: 100px;" class="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex flex-col items-center justify-center shadow-md border-2 border-blue-400 transition-none">
+              <span class="text-[11px] font-semibold uppercase tracking-widest opacity-80">Standard Card Width</span>
+              <span class="text-lg font-extrabold tracking-wide">85.6 mm</span>
+            </div>
+          </div>
+
+          <!-- Slider -->
+          <div class="space-y-1">
+            <input type="range" id="calibration-slider" min="200" max="420" value="320" class="w-full" oninput="updateCalibration(this.value)" />
+            <div class="flex justify-between text-[10px] text-slate-400 font-medium">
+              <span>Narrower</span>
+              <span>Drag to match card</span>
+              <span>Wider</span>
+            </div>
+          </div>
+
+          <button onclick="saveCalibration()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
+            Save Calibration Settings
+          </button>
+        </div>
+
+        <!-- Results & History Tracker -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-sm">Recorded Results History</h2>
+            <button onclick="clearHistory()" class="text-[11px] text-red-500 font-semibold hover:underline">Clear All</button>
+          </div>
+          <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <p class="text-xs text-slate-400 text-center py-4">No tests recorded yet. Complete a Far or Reading test and tap Save.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Frozen Bottom Navigation Bar -->
+    <nav class="shrink-0 z-30 flex items-center justify-around bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 py-2 px-1">
+      <button onclick="navigateTo('home')" id="nav-home" class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-blue-600 dark:text-blue-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/></svg>
+        <span class="text-[10px] font-semibold">Home</span>
+      </button>
+      <button onclick="navigateTo('far')" id="nav-far" class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-500 dark:text-slate-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="text-[10px] font-semibold">Far Test</span>
+      </button>
+      <button onclick="navigateTo('reading')" id="nav-reading" class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-500 dark:text-slate-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z"/></svg>
+        <span class="text-[10px] font-semibold">Reading</span>
+      </button>
+      <button onclick="navigateTo('calibrate')" id="nav-calibrate" class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-500 dark:text-slate-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8h16M4 16h16M8 4v4m8-4v4m-8 8v4m8-4v4"/></svg>
+        <span class="text-[10px] font-semibold">Calibrate</span>
+      </button>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // ---------- App State ----------
+    const STATE = {
+      pxPerMm: parseFloat(localStorage.getItem('opticheck_pxPerMm')) || 3.78,
+      darkMode: localStorage.getItem('opticheck_dark') === 'true',
+      distanceMeters: 3,
+      farEye: 'OU',
+      readingEye: 'OU',
+      farChartType: 'snellen',
+      interactiveLevelIdx: 0,
+      interactiveDirection: 'right',
+      interactiveCorrect: 0,
+      interactiveTotal: 0,
+      jaegerIdx: 0,
+      history: JSON.parse(localStorage.getItem('opticheck_history') || '[]')
+    };
+
+    // Standard Snellen acuity rows
+    const SNELLEN_ROWS = [
+      { label: '20/200', metric: '6/60', denom: 200, count: 1 },
+      { label: '20/100', metric: '6/30', denom: 100, count: 2 },
+      { label: '20/70',  metric: '6/21', denom: 70,  count: 3 },
+      { label: '20/50',  metric: '6/15', denom: 50,  count: 4 },
+      { label: '20/40',  metric: '6/12', denom: 40,  count: 4 },
+      { label: '20/30',  metric: '6/9',  denom: 30,  count: 5 },
+      { label: '20/25',  metric: '6/7.5',denom: 25,  count: 5 },
+      { label: '20/20',  metric: '6/6',  denom: 20,  count: 5 },
+      { label: '20/15',  metric: '6/4.5',denom: 15,  count: 6 }
+    ];
+
+    const SNELLEN_LETTERS = ['C','D','E','F','L','N','O','P','T','Z'];
+
+    // Jaeger near reading standards with unique clinical reading passages
+    const JAEGER_LEVELS = [
+      {
+        code: 'J1',
+        equiv: '20/20',
+        pt: 5.5,
+        label: '~4 pt / 0.5M',
+        text: 'Clear near vision allows you to read fine print on medicine bottles, product labels, and detailed contracts with comfort and precision. If these small words appear slightly blurred or strained, hold the chart at a comfortable 14 to 16 inches and ensure good overhead lighting without screen glare.'
+      },
+      {
+        code: 'J2',
+        equiv: '20/25',
+        pt: 6.5,
+        label: '~5 pt / 0.6M',
+        text: 'The human eye is a remarkable optical instrument capable of adjusting its focus from distant horizons to the pages of a book in a fraction of a second. Regular breaks during prolonged digital screen use help reduce eye fatigue and keep the focusing muscles relaxed.'
+      },
+      {
+        code: 'J3',
+        equiv: '20/30',
+        pt: 8,
+        label: '~6 pt / 0.8M',
+        text: 'Most daily newspapers, paperback novels, and smartphone messages are printed near this size. Reading fluently without squinting indicates strong near visual acuity for everyday tasks, work, and leisure.'
+      },
+      {
+        code: 'J4',
+        equiv: '20/40',
+        pt: 9.5,
+        label: '~7 pt / 1.0M',
+        text: 'Good illumination makes a noticeable difference when testing your eyesight. Natural daylight or a warm desk lamp positioned behind your shoulder helps maximize contrast between dark ink and a bright white page.'
+      },
+      {
+        code: 'J6',
+        equiv: '20/50',
+        pt: 12,
+        label: '~9 pt / 1.25M',
+        text: 'As people move past their fortieth year, the natural lens inside the eye gradually becomes less flexible. This common age-related change is known as presbyopia and is easily corrected with reading glasses or multifocal lenses.'
+      },
+      {
+        code: 'J8',
+        equiv: '20/70',
+        pt: 14.5,
+        label: '~11 pt / 1.5M',
+        text: 'Large-print books and magazines use this comfortable text size to make reading easier on the eyes. Cover one eye at a time gently with your palm to compare the sharpness of both your right and left eye.'
+      },
+      {
+        code: 'J10',
+        equiv: '20/100',
+        pt: 18,
+        label: '~14 pt / 2.0M',
+        text: 'Always schedule routine eye examinations with a licensed optometrist or ophthalmologist to monitor overall eye health and update your prescription.'
+      },
+      {
+        code: 'J12',
+        equiv: '20/200',
+        pt: 23,
+        label: '~18 pt / 2.5M',
+        text: 'Bright light, proper posture, and regular rest help keep your vision clear and comfortable every day.'
+      }
+    ];
+
+    // ---------- 5-Second Splash Screen ----------
+    let splashTimer = null;
+    function startSplash() {
+      let remaining = 5;
+      const countdownEl = document.getElementById('splash-countdown');
+      const statusEl = document.getElementById('splash-status');
+      const messages = [
+        'Initializing optical calibration...',
+        'Loading Snellen & Landolt C charts...',
+        'Preparing Jaeger reading scales...',
+        'Ready for screening...'
+      ];
+
+      splashTimer = setInterval(() => {
+        remaining--;
+        if (countdownEl) countdownEl.textContent = Math.max(0, remaining) + 's';
+        if (statusEl && remaining > 0) {
+          statusEl.textContent = messages[Math.min(messages.length - 1, 5 - remaining)];
+        }
+        if (remaining <= 0) {
+          clearInterval(splashTimer);
+          skipSplash();
+        }
+      }, 1000);
+    }
+
+    function skipSplash() {
+      if (splashTimer) clearInterval(splashTimer);
+      const splash = document.getElementById('splash-screen');
+      const app = document.getElementById('app-container');
+      splash.style.opacity = '0';
+      setTimeout(() => {
+        splash.classList.add('hidden');
+        app.classList.remove('hidden');
+      }, 400);
+    }
+
+    // ---------- Navigation & Theme ----------
+    function navigateTo(tab) {
+      ['home', 'far', 'reading', 'calibrate'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById('nav-' + t);
+        if (t === tab) {
+          navBtn.classList.add('text-blue-600', 'dark:text-blue-400');
+          navBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+        } else {
+          navBtn.classList.remove('text-blue-600', 'dark:text-blue-400');
+          navBtn.classList.add('text-slate-500', 'dark:text-slate-400');
+        }
+      });
+      // Reset scroll position to top when switching tabs
+      document.querySelector('main').scrollTop = 0;
+      if (tab === 'calibrate') renderHistory();
+      if (tab === 'far') renderSnellenChart();
+      if (tab === 'reading') renderJaeger();
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', STATE.darkMode);
+      document.getElementById('theme-icon-sun').classList.toggle('hidden', !STATE.darkMode);
+      document.getElementById('theme-icon-moon').classList.toggle('hidden', STATE.darkMode);
+    }
+
+    function toggleDarkMode() {
+      STATE.darkMode = !STATE.darkMode;
+      localStorage.setItem('opticheck_dark', STATE.darkMode);
+      applyTheme();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      setTimeout(() => { toast.style.opacity = '0'; }, 2000);
+    }
+
+    // ---------- Calibration Logic ----------
+    function updateCalibration(pxWidth) {
+      const card = document.getElementById('calibration-card');
+      card.style.width = pxWidth + 'px';
+      const pxPerMm = pxWidth / 85.6;
+      document.getElementById('px-per-mm-label').textContent = pxPerMm.toFixed(2) + ' px/mm';
+      STATE.pxPerMm = pxPerMm;
+    }
+
+    function saveCalibration() {
+      localStorage.setItem('opticheck_pxPerMm', STATE.pxPerMm.toFixed(4));
+      document.getElementById('header-calibration-badge').textContent = `Calibrated (${STATE.pxPerMm.toFixed(2)} px/mm)`;
+      renderSnellenChart();
+      renderInteractiveSymbol();
+      showToast('Screen calibration saved!');
+    }
+
+    // Calculate physical optotype height in pixels based on viewing distance (5 arcminutes)
+    function getOptotypePx(denom) {
+      // At 6m (6000mm), 20/20 letter height = 8.73mm. Scales linearly with distance & denominator.
+      const heightMm = 8.7266 * (STATE.distanceMeters / 6) * (denom / 20);
+      // Clamp for mobile screen readability while keeping relative accuracy
+      return Math.max(8, Math.min(130, heightMm * STATE.pxPerMm));
+    }
+
+    // ---------- Far Vision Controls ----------
+    function setSelectedEye(eye) {
+      STATE.farEye = eye;
+      ['OU', 'OD', 'OS'].forEach(e => {
+        const btn = document.getElementById('eye-btn-' + e);
+        if (e === eye) {
+          btn.className = 'flex-1 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition';
+        } else {
+          btn.className = 'flex-1 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 transition';
+        }
+      });
+      const labels = { OU: 'Both Eyes', OD: 'Right Eye (OD)', OS: 'Left Eye (OS)' };
+      document.getElementById('record-far-eye-label').textContent = labels[eye];
+    }
+
+    function setTestDistance(meters) {
+      STATE.distanceMeters = meters;
+      document.getElementById('far-distance-label').textContent = meters === 3 ? '3m / 10ft' : '6m / 20ft';
+      document.getElementById('dist-3m').className = meters === 3
+        ? 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-600 text-white'
+        : 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      document.getElementById('dist-6m').className = meters === 6
+        ? 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-600 text-white'
+        : 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      renderSnellenChart();
+      renderInteractiveSymbol();
+    }
+
+    function setFarTestType(type) {
+      STATE.farChartType = type;
+      ['snellen', 'tumbling', 'landolt'].forEach(t => {
+        const btn = document.getElementById('chart-btn-' + t);
+        if (t === type) {
+          btn.className = 'flex-1 py-2 rounded-xl text-xs font-bold border bg-blue-600 text-white border-blue-600 shadow-sm transition';
+        } else {
+          btn.className = 'flex-1 py-2 rounded-xl text-xs font-bold border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 transition';
+        }
+      });
+
+      const isSnellen = type === 'snellen';
+      document.getElementById('view-snellen').classList.toggle('hidden', !isSnellen);
+      document.getElementById('view-interactive').classList.toggle('hidden', isSnellen);
+      document.getElementById('interactive-controls').classList.toggle('hidden', isSnellen);
+
+      if (isSnellen) {
+        renderSnellenChart();
+      } else {
+        nextInteractiveRound();
+      }
+    }
+
+    // Snellen Chart
+    let currentSnellenRows = [];
+    function randomizeSnellen() {
+      currentSnellenRows = SNELLEN_ROWS.map(row => {
+        let letters = '';
+        for (let i = 0; i < row.count; i++) {
+          letters += SNELLEN_LETTERS[Math.floor(Math.random() * SNELLEN_LETTERS.length)];
+        }
+        return { ...row, letters };
+      });
+      renderSnellenChart();
+    }
+
+    function renderSnellenChart() {
+      if (!currentSnellenRows.length) randomizeSnellen();
+      const container = document.getElementById('snellen-rows-container');
+      container.innerHTML = currentSnellenRows.map(row => {
+        const pxSize = getOptotypePx(row.denom);
+        return `
+          <div class="w-full flex items-center justify-between gap-2 px-1">
+            <span class="text-[10px] font-bold text-slate-400 w-11 text-left shrink-0">${row.label}</span>
+            <span class="optotype-text text-black flex-1 text-center" style="font-size: ${pxSize.toFixed(1)}px;">${row.letters}</span>
+            <span class="text-[10px] font-medium text-slate-400 w-8 text-right shrink-0">${row.metric}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Tumbling E & Landolt C Interactive Chart
+    const DIRECTIONS = ['right', 'down', 'left', 'up'];
+    const DIR_ROTATION = { right: 0, down: 90, left: 180, up: 270 };
+
+    function nextInteractiveRound() {
+      STATE.interactiveDirection = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+      document.getElementById('interactive-feedback').textContent = '';
+      renderInteractiveSymbol();
+    }
+
+    function renderInteractiveSymbol() {
+      const row = SNELLEN_ROWS[STATE.interactiveLevelIdx];
+      document.getElementById('interactive-acuity-badge').textContent = `${row.label} (${row.metric})`;
+      document.getElementById('interactive-score').textContent = `Correct: ${STATE.interactiveCorrect} / ${STATE.interactiveTotal}`;
+      document.getElementById('far-acuity-select').value = row.label;
+
+      const size = Math.max(18, Math.min(130, getOptotypePx(row.denom)));
+      const deg = DIR_ROTATION[STATE.interactiveDirection];
+      const container = document.getElementById('interactive-symbol');
+
+      if (STATE.farChartType === 'tumbling') {
+        container.innerHTML = `
+          <svg width="${size}" height="${size}" viewBox="0 0 100 100" style="transform: rotate(${deg}deg); transition: transform 0.2s;">
+            <path d="M10 10 H90 V28 H30 V41 H80 V59 H30 V72 H90 V90 H10 Z" fill="#000000"/>
+          </svg>`;
+      } else {
+        container.innerHTML = `
+          <svg width="${size}" height="${size}" viewBox="0 0 100 100" style="transform: rotate(${deg}deg); transition: transform 0.2s;">
+            <path d="M50 10 A40 40 0 1 1 50 90 A40 40 0 1 1 50 10 Z M50 28 A22 22 0 1 0 50 72 A22 22 0 1 0 50 28 Z" fill="#000000" fill-rule="evenodd"/>
+            <rect x="65" y="41" width="35" height="18" fill="#ffffff"/>
+          </svg>`;
+      }
+    }
+
+    function submitDirection(dir) {
+      STATE.interactiveTotal++;
+      const fb = document.getElementById('interactive-feedback');
+      if (dir === STATE.interactiveDirection) {
+        STATE.interactiveCorrect++;
+        fb.textContent = '✓ Correct! Advancing to smaller line...';
+        fb.className = 'h-5 text-xs font-bold mt-2 text-emerald-600';
+        if (STATE.interactiveLevelIdx < SNELLEN_ROWS.length - 1) {
+          STATE.interactiveLevelIdx++;
+        }
+      } else {
+        fb.textContent = `✗ Incorrect (was ${STATE.interactiveDirection.toUpperCase()})`;
+        fb.className = 'h-5 text-xs font-bold mt-2 text-red-500';
+      }
+      setTimeout(nextInteractiveRound, 650);
+    }
+
+    function stepInteractiveLevel(delta) {
+      STATE.interactiveLevelIdx = Math.max(0, Math.min(SNELLEN_ROWS.length - 1, STATE.interactiveLevelIdx + delta));
+      renderInteractiveSymbol();
+    }
+
+    // ---------- Reading (Jaeger) Full Book Chart ----------
+    function setReadingEye(eye) {
+      STATE.readingEye = eye;
+      ['OU', 'OD', 'OS'].forEach(e => {
+        const btn = document.getElementById('read-eye-' + e);
+        if (e === eye) {
+          btn.className = 'flex-1 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-white shadow-sm transition';
+        } else {
+          btn.className = 'flex-1 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 transition';
+        }
+      });
+      renderJaeger();
+    }
+
+    function selectJaeger(idx) {
+      STATE.jaegerIdx = idx;
+      renderJaeger();
+    }
+
+    function renderJaeger() {
+      const container = document.getElementById('jaeger-all-container');
+      container.innerHTML = JAEGER_LEVELS.map((level, idx) => {
+        const isSelected = idx === STATE.jaegerIdx;
+        return `
+          <div onclick="selectJaeger(${idx})" class="py-3 px-2.5 cursor-pointer rounded-xl transition ${isSelected ? 'bg-amber-50 ring-2 ring-amber-400' : 'hover:bg-slate-50'}">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold ${isSelected ? 'text-amber-700' : 'text-blue-700'}">${level.code} (${level.equiv})</span>
+              <span class="text-[10px] font-medium text-slate-500">${level.label}</span>
+            </div>
+            <p class="leading-snug text-black" style="font-size: ${level.pt}px;">${level.text}</p>
+          </div>
+        `;
+      }).join('');
+
+      const active = JAEGER_LEVELS[STATE.jaegerIdx];
+      const eyeLabel = { OU: 'Both Eyes', OD: 'Right (OD)', OS: 'Left (OS)' }[STATE.readingEye];
+      document.getElementById('reading-save-preview').textContent = `${active.code} for ${eyeLabel}`;
+    }
+
+    // ---------- History & Results ----------
+    function saveFarResult() {
+      const val = document.getElementById('far-acuity-select').value;
+      const entry = {
+        type: 'Far (' + STATE.farChartType.toUpperCase() + ')',
+        eye: STATE.farEye,
+        result: val,
+        date: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      STATE.history.unshift(entry);
+      localStorage.setItem('opticheck_history', JSON.stringify(STATE.history));
+      updateHomeSnapshot();
+      showToast(`Saved ${val} (${STATE.farEye})`);
+    }
+
+    function saveReadingResult() {
+      const level = JAEGER_LEVELS[STATE.jaegerIdx];
+      const entry = {
+        type: 'Reading (Jaeger)',
+        eye: STATE.readingEye,
+        result: level.code,
+        date: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      STATE.history.unshift(entry);
+      localStorage.setItem('opticheck_history', JSON.stringify(STATE.history));
+      updateHomeSnapshot();
+      showToast(`Saved ${level.code} (${STATE.readingEye})`);
+    }
+
+    function updateHomeSnapshot() {
+      ['OD', 'OS', 'OU'].forEach(eye => {
+        const latest = STATE.history.find(h => h.eye === eye);
+        document.getElementById('home-' + eye.toLowerCase() + '-val').textContent = latest ? latest.result : '--';
+      });
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('history-list');
+      if (!STATE.history.length) {
+        list.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No tests recorded yet. Complete a Far or Reading test and tap Save.</p>';
+        return;
+      }
+      list.innerHTML = STATE.history.map(item => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-100 dark:border-slate-700/60">
+          <div>
+            <div class="text-xs font-bold">${item.type} · <span class="text-blue-600 dark:text-blue-400">${item.eye}</span></div>
+            <div class="text-[10px] text-slate-400">${item.date}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-extrabold">${item.result}</span>
+        </div>
+      `).join('');
+    }
+
+    function clearHistory() {
+      STATE.history = [];
+      localStorage.removeItem('opticheck_history');
+      renderHistory();
+      updateHomeSnapshot();
+      showToast('History cleared');
+    }
+
+    // ---------- Initialization ----------
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      const savedPx = Math.round(STATE.pxPerMm * 85.6);
+      document.getElementById('calibration-slider').value = Math.min(420, Math.max(200, savedPx));
+      document.getElementById('calibration-card').style.width = Math.min(420, Math.max(200, savedPx)) + 'px';
+      document.getElementById('px-per-mm-label').textContent = STATE.pxPerMm.toFixed(2) + ' px/mm';
+      if (localStorage.getItem('opticheck_pxPerMm')) {
+        document.getElementById('header-calibration-badge').textContent = `Calibrated (${STATE.pxPerMm.toFixed(2)} px/mm)`;
+      }
+      setSelectedEye('OU');
+      setReadingEye('OU');
+      setFarTestType('snellen');
+      renderJaeger();
+      updateHomeSnapshot();
+      startSplash();
+    });
+  </script>
+</body>
+</html>
