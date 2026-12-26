@@ -1,4 +1,4 @@
-# OptichartOptiCheck – Optical Eye Test Charts
+# Optichart– Optical Eye Test Charts
 
 OptiCheck is a sleek, mobile-first, single-file web application designed for preliminary visual acuity screening and near-vision reading checks. Built with pure HTML5, vanilla JavaScript, and Tailwind CSS, OptiCheck brings standard clinical optotypes—including Snellen, Tumbling E, Landolt C, and Jaeger reading charts—directly into your browser with real-world physical screen calibration and local history tracking.
 
